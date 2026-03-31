@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a0f1a">
+    <meta name="description" content="مؤقت أنيق مع إمكانية التثبيت كتطبيق - عداد وقت احترافي">
+    <link rel="manifest" href="data:application/manifest+json,{}" id="manifestLink">
+    <title>⏱️ مؤقت | Timer App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            width: 100%;
+            background: linear-gradient(145deg, #0a0f1a 0%, #0c1220 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* خلفية ديناميكية ناعمة */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 40%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .container {
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* العداد الكبير - خط عريض جداً */
+        .timer-wrapper {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .timer-display {
+            font-size: 14rem;
+            font-weight: 900;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Courier New', monospace;
+            background: linear-gradient(135deg, #ffffff, #a5b4fc, #c084fc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: 0.05em;
+            text-shadow: 0 0 40px rgba(139, 92, 246, 0.3);
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .timer-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%);
+            filter: blur(50px);
+            z-index: -1;
+            border-radius: 50%;
+        }
+
+        /* زر النقاط الثلاث - بالعرض (أفقية) */
+        .dots-button {
+            position: fixed;
+            top: 30px;
+            left: 30px;
+            width: 55px;
+            height: 55px;
+            border-radius: 55px;
+            background: rgba(20, 28, 45, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 2rem;
+            font-weight: 500;
+            color: #e2e8f0;
+            transition: all 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            letter-spacing: 4px;
+            line-height: 1;
+        }
+
+        .dots-button:hover {
+            background: rgba(99, 102, 241, 0.6);
+            transform: scale(1.05);
+            border-color: rgba(139, 92, 246, 0.6);
+        }
+
+        .dots-button:active {
+            transform: scale(0.95);
+        }
+
+        /* زر التثبيت - يظهر فقط عند عدم التثبيت */
+        .install-button {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(12px);
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .install-button:hover {
+            transform: scale(1.05);
+            background: linear-gradient(135deg, #059669, #047857);
+        }
+
+        .install-button.show {
+            display: flex;
+        }
+
+        /* النافذة المنبثقة - فيها كل الأزرار */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.98), rgba(10, 15, 30, 0.98));
+            backdrop-filter: blur(24px);
+            border-radius: 48px;
+            width: 90%;
+            max-width: 400px;
+            padding: 2rem 1.8rem;
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.5);
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.open .modal-content {
+            transform: scale(1);
+        }
+
+        /* رأس النافذة */
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header h3 {
+            color: #e2e8f0;
+            font-size: 1.4rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #c084fc, #60a5fa);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .close-modal {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 36px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #94a3b8;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-modal:hover {
+            background: rgba(239, 68, 68, 0.3);
+            color: white;
+        }
+
+        /* مجموعة أزرار التحكم */
+        .controls-group {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .ctrl-btn {
+            width: 75px;
+            height: 75px;
+            border-radius: 75px;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .ctrl-btn:active {
+            transform: scale(0.92);
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-pause {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 4px 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        /* قسم التخصيص */
+        .custom-section {
+            margin-top: 1rem;
+        }
+
+        .section-title {
+            color: #a5b4fc;
+            font-size: 0.85rem;
+            margin-bottom: 0.8rem;
+            text-align: center;
+        }
+
+        .time-input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 1.2rem;
+        }
+
+        .time-input-group input {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 60px;
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            background: rgba(0, 0, 0, 0.4);
+            color: white;
+            font-size: 1rem;
+            text-align: center;
+            outline: none;
+            font-family: monospace;
+            font-weight: 500;
+        }
+
+        .time-input-group input:focus {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .apply-btn {
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 60px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .apply-btn:active {
+            transform: scale(0.97);
+        }
+
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+            gap: 10px;
+            margin-top: 0.5rem;
+        }
+
+        .quick-chip {
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            padding: 8px 10px;
+            border-radius: 40px;
+            text-align: center;
+            color: #cbd5e6;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-chip:hover {
+            background: rgba(139, 92, 246, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* حالة المؤقت - مخفية */
+        .status {
+            display: none;
+        }
+
+        /* أنيميشن للعداد أثناء التشغيل */
+        @keyframes subtleGlow {
+            0% { text-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+            100% { text-shadow: 0 0 60px rgba(139, 92, 246, 0.8); }
+        }
+
+        .timer-running {
+            animation: subtleGlow 1s ease-in-out infinite alternate;
+        }
+
+        /* استجابة للشاشات */
+        @media (min-width: 1400px) {
+            .timer-display {
+                font-size: 18rem;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .timer-display {
+                font-size: 10rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .timer-display {
+                font-size: 7rem;
+            }
+            .ctrl-btn {
+                width: 65px;
+                height: 65px;
+                font-size: 1.6rem;
+            }
+            .controls-group {
+                gap: 1rem;
+            }
+            .dots-button {
+                width: 48px;
+                height: 48px;
+                font-size: 1.6rem;
+                top: 20px;
+                left: 20px;
+                letter-spacing: 3px;
+            }
+            .install-button {
+                bottom: 20px;
+                left: 20px;
+                padding: 10px 16px;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .timer-display {
+                font-size: 5rem;
+            }
+            .ctrl-btn {
+                width: 55px;
+                height: 55px;
+                font-size: 1.3rem;
+            }
+            .modal-content {
+                padding: 1.5rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .timer-display {
+                font-size: 3.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- زر النقاط الثلاث بالعرض -->
+        <div class="dots-button" id="dotsBtn">
+            ⋯
+        </div>
+
+        <!-- زر تثبيت التطبيق -->
+        <button class="install-button" id="installBtn">
+            📲 تثبيت التطبيق
+        </button>
+
+        <!-- العداد الكبير -->
+        <div class="timer-wrapper">
+            <div class="timer-glow"></div>
+            <div class="timer-display" id="timerDisplay">25:00</div>
+        </div>
+    </div>
+
+    <!-- النافذة المنبثقة -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🎛️ التحكم بالمؤقت</h3>
+                <button class="close-modal" id="closeModalBtn">✕</button>
+            </div>
+
+            <div class="controls-group">
+                <button class="ctrl-btn btn-play" id="startBtn">▶</button>
+                <button class="ctrl-btn btn-pause" id="pauseBtn">⏸</button>
+                <button class="ctrl-btn btn-reset" id="resetBtn">↻</button>
+            </div>
+
+            <div class="custom-section">
+                <div class="section-title">⏱️ ضبط وقت مخصص (بدون حدود)</div>
+                <div class="time-input-group">
+                    <input type="number" id="customMinutes" placeholder="أدخل عدد الدقائق" min="1">
+                    <button class="apply-btn" id="applyBtn">تطبيق</button>
+                </div>
+                
+                <div class="section-title">⚡ ضبط سريع</div>
+                <div class="quick-grid">
+                    <div class="quick-chip" data-minutes="1">1 د</div>
+                    <div class="quick-chip" data-minutes="5">5 د</div>
+                    <div class="quick-chip" data-minutes="10">10 د</div>
+                    <div class="quick-chip" data-minutes="15">15 د</div>
+                    <div class="quick-chip" data-minutes="20">20 د</div>
+                    <div class="quick-chip" data-minutes="25">25 د</div>
+                    <div class="quick-chip" data-minutes="30">30 د</div>
+                    <div class="quick-chip" data-minutes="45">45 د</div>
+                    <div class="quick-chip" data-minutes="60">60 د</div>
+                    <div class="quick-chip" data-minutes="120">120 د</div>
+                    <div class="quick-chip" data-minutes="240">240 د</div>
+                    <div class="quick-chip" data-minutes="500">500 د</div>
+                </div>
+                <div style="margin-top: 1rem; font-size: 0.7rem; text-align: center; color: #5b6e8c;">
+                    ⭐ يمكنك إدخال أي عدد من الدقائق بدون حدود
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== TIMER LOGIC ====================
+        let totalSeconds = 1500;
+        let savedDuration = 1500;
+        let isRunning = false;
+        let timerInterval = null;
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const dotsBtn = document.getElementById('dotsBtn');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const applyBtn = document.getElementById('applyBtn');
+        const customMinutesInput = document.getElementById('customMinutes');
+        const quickChips = document.querySelectorAll('.quick-chip');
+
+        function updateDisplay() {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            isRunning = false;
+            timerDisplay.classList.remove('timer-running');
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            if (totalSeconds <= 0) {
+                totalSeconds = savedDuration;
+                updateDisplay();
+                if (totalSeconds <= 0) return;
+            }
+            isRunning = true;
+            timerDisplay.classList.add('timer-running');
+            timerInterval = setInterval(() => {
+                if (totalSeconds > 0) {
+                    totalSeconds--;
+                    updateDisplay();
+                }
+                if (totalSeconds === 0) {
+                    stopTimer();
+                    updateDisplay();
+                    playSound();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            stopTimer();
+        }
+
+        function resetTimer() {
+            stopTimer();
+            totalSeconds = savedDuration;
+            updateDisplay();
+        }
+
+        function setNewTime(minutes) {
+            let validMins = Math.max(1, minutes);
+            const newSeconds = validMins * 60;
+            stopTimer();
+            totalSeconds = newSeconds;
+            savedDuration = newSeconds;
+            updateDisplay();
+        }
+
+        function applyCustomTime() {
+            let mins = parseInt(customMinutesInput.value);
+            if (isNaN(mins) || mins < 1) {
+                customMinutesInput.value = '';
+                return;
+            }
+            setNewTime(mins);
+            customMinutesInput.value = '';
+            closeModal();
+        }
+
+        function playSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.value = 880;
+                gain.gain.value = 0.25;
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+                osc.stop(now + 0.6);
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.type = 'sine';
+                osc2.frequency.value = 660;
+                gain2.gain.value = 0.2;
+                osc2.start(now + 0.2);
+                gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+                osc2.stop(now + 0.8);
+            } catch(e) {}
+        }
+
+        function openModal() {
+            modalOverlay.classList.add('open');
+        }
+        
+        function closeModal() {
+            modalOverlay.classList.remove('open');
+        }
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        dotsBtn.addEventListener('click', openModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        startBtn.addEventListener('click', () => { startTimer(); closeModal(); });
+        pauseBtn.addEventListener('click', () => { pauseTimer(); closeModal(); });
+        resetBtn.addEventListener('click', () => { resetTimer(); closeModal(); });
+        applyBtn.addEventListener('click', applyCustomTime);
+        
+        quickChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                const mins = parseInt(chip.getAttribute('data-minutes'));
+                if (!isNaN(mins)) { setNewTime(mins); closeModal(); }
+            });
+        });
+        
+        customMinutesInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') applyCustomTime();
+        });
+        
+        updateDisplay();
+
+        // ==================== PWA ====================
+        // إنشاء Manifest ديناميكياً
+        const manifestData = {
+            name: "مؤقت أنيق",
+            short_name: "Timer",
+            description: "عداد وقت احترافي مع واجهة جميلة",
+            start_url: ".",
+            display: "standalone",
+            theme_color: "#0a0f1a",
+            background_color: "#0a0f1a",
+            orientation: "any",
+            icons: [
+                {
+                    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%236366f1'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white' font-family='monospace'%3E⏱️%3C/text%3E%3C/svg%3E",
+                    sizes: "any",
+                    type: "image/svg+xml",
+                    purpose: "any maskable"
+                }
+            ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestURL;
+        document.head.appendChild(manifestLink);
+
+        // Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:application/javascript,%2F%2F Service Worker%0Aconst%20CACHE_NAME%20%3D%20%27timer-app-v1%27%3B%0Aconst%20urlsToCache%20%3D%20%5B%27.%27%2C%20%27index.html%27%5D%3B%0Aself.addEventListener(%27install%27%2C%20event%20%3D%3E%20%7B%0A%20%20event.waitUntil(%0A%20%20%20%20caches.open(CACHE_NAME)%0A%20%20%20%20%20%20.then(cache%20%3D%3E%20cache.addAll(urlsToCache))%0A%20%20)%3B%0A%7D)%3B%0Aself.addEventListener(%27fetch%27%2C%20event%20%3D%3E%20%7B%0A%20%20event.respondWith(%0A%20%20%20%20caches.match(event.request)%0A%20%20%20%20%20%20.then(response%20%3D%3E%20response%20%7C%7C%20fetch(event.request))%0A%20%20)%3B%0A%7D)%3B').catch(err => console.log('SW registration failed:', err));
+        }
+
+        // PWA Installation
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.add('show');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                installBtn.classList.remove('show');
+            }
+            deferredPrompt = null;
+        });
+
+        window.addEventListener('appinstalled', () => {
+            installBtn.classList.remove('show');
+            console.log('تم تثبيت التطبيق بنجاح');
+        });
+    </script>
+</body>
+</html>
